@@ -1,0 +1,1889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Content Workbench</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap');
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface-2: #1c1c1c;
+    --border: #2a2a2a;
+    --text: #e8e8e8;
+    --text-dim: #9a9a9a;
+    --text-muted: #6a6a6a;
+    --accent: #c8b88a;
+    --accent-dim: #a0905f;
+    --green: #4a9;
+    --yellow: #ca4;
+    --red: #c66;
+    --blue: #68b;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* --- AUTH --- */
+  .auth-screen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 32px;
+  }
+  .auth-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 48px 40px;
+    max-width: 400px;
+    width: 100%;
+  }
+  .auth-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 26px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .auth-logo span { color: var(--accent); }
+  .auth-subtitle {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-bottom: 32px;
+  }
+  .auth-field {
+    margin-bottom: 16px;
+  }
+  .auth-field label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .auth-field input {
+    width: 100%;
+    padding: 10px 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .auth-field input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .auth-btn {
+    width: 100%;
+    padding: 12px;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+  .auth-btn:hover { opacity: 0.9; }
+  .auth-error {
+    color: var(--red);
+    font-size: 13px;
+    margin-top: 12px;
+    display: none;
+  }
+  .auth-toggle {
+    color: var(--text-dim);
+    font-size: 13px;
+    margin-top: 16px;
+    text-align: center;
+  }
+  .auth-toggle a {
+    color: var(--accent);
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  /* --- HEADER --- */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 32px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 100;
+  }
+  .header-left { display:flex; align-items:center; gap:20px; }
+  .logo { font-family:'Playfair Display',serif; font-size:20px; font-weight:600; letter-spacing:-0.5px; }
+  .logo span { color:var(--accent); }
+
+  .client-switcher {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .client-select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .client-select:focus { outline: none; border-color: var(--accent); }
+  .client-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .ceo-name {
+    font-size: 13px;
+    color: var(--text-dim);
+    padding-left: 8px;
+    border-left: 1px solid var(--border);
+  }
+
+  .header-tabs { display:flex; gap:4px; }
+  .tab-btn {
+    padding:7px 16px;
+    border-radius:6px;
+    font-size:12px;
+    font-weight:500;
+    cursor:pointer;
+    border:1px solid transparent;
+    background:transparent;
+    color:var(--text-dim);
+    transition: all .15s;
+  }
+  .tab-btn:hover { color:var(--text); }
+  .tab-btn.active { background:var(--surface); color:var(--text); border-color:var(--border); }
+
+  .header-right { display:flex; align-items:center; gap:12px; }
+  .user-badge {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .btn-logout {
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 11px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+  }
+  .btn-logout:hover { color: var(--text); border-color: var(--text-muted); }
+
+  /* --- WEEK NAV --- */
+  .week-nav {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:20px;
+    padding:16px 32px;
+    border-bottom:1px solid var(--border);
+  }
+  .week-nav button {
+    padding:6px 14px;
+    border-radius:6px;
+    font-size:12px;
+    cursor:pointer;
+    border:1px solid var(--border);
+    background:var(--surface);
+    color:var(--text-dim);
+  }
+  .week-nav button:disabled { opacity:.3; cursor:default; }
+  .week-label { font-size:15px; font-weight:500; min-width:240px; text-align:center; }
+
+  /* --- SOURCING --- */
+  .sourcing-bar {
+    padding:12px 32px;
+    background:var(--surface);
+    border-bottom:1px solid var(--border);
+    font-size:13px;
+    color:var(--text-dim);
+  }
+  .sourcing-toggle { cursor:pointer; user-select:none; }
+  .sourcing-detail { max-height:0; overflow:hidden; transition:max-height .3s; font-size:12px; margin-top:0; color:var(--text-muted); }
+  .sourcing-detail.open { max-height:200px; margin-top:8px; }
+
+  /* --- POST CARDS --- */
+  .posts-container { padding:24px 32px; max-width:900px; margin:0 auto; }
+
+  .post-card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:24px;
+    margin-bottom:20px;
+    transition:border-color .2s;
+  }
+  .post-card:hover { border-color:#3a3a3a; }
+  .post-card.flagged { border-left:3px solid var(--yellow); }
+  .post-card.scrapped { opacity:.5; }
+  .post-card.approved { border-left:3px solid var(--green); }
+  .post-card.posted { border-left:3px solid var(--blue); }
+  .post-card.client-replaced { border-left:3px solid var(--accent); }
+
+  .post-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; }
+  .post-header-left { display:flex; align-items:flex-start; gap:12px; }
+  .post-day { font-weight:600; font-size:14px; }
+  .post-audience { font-size:12px; color:var(--text-dim); }
+  .post-status { font-size:11px; padding:3px 10px; border-radius:20px; text-transform:uppercase; letter-spacing:.5px; font-weight:500; }
+  .status-draft { background:#333; color:var(--text-dim); }
+  .status-approved { background:rgba(68,170,153,.15); color:var(--green); }
+  .status-scrapped { background:rgba(204,102,102,.15); color:var(--red); }
+  .status-posted { background:rgba(102,136,187,.15); color:var(--blue); }
+
+  .post-angle { font-size:13px; color:var(--text-dim); margin-bottom:16px; font-style:italic; }
+
+  .post-content-wrapper { position:relative; margin-bottom:12px; }
+  .post-content {
+    font-size:14px;
+    line-height:1.7;
+    white-space:pre-wrap;
+    padding:16px;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:8px;
+    min-height:80px;
+    outline:none;
+  }
+  .post-content:focus { border-color:var(--accent-dim); }
+  .word-count { position:absolute; bottom:8px; right:12px; font-size:11px; color:var(--text-muted); }
+  .word-count.over { color:var(--red); }
+
+  .post-source { font-size:11px; color:var(--text-muted); margin-bottom:12px; }
+
+  .flag-banner {
+    background:rgba(204,170,68,.08);
+    border:1px solid rgba(204,170,68,.2);
+    border-radius:6px;
+    padding:10px 14px;
+    font-size:12px;
+    color:var(--yellow);
+    margin-bottom:12px;
+    display:none;
+  }
+  .flag-banner.visible { display:block; }
+
+  .similarity-banner {
+    background:rgba(204,170,68,.06);
+    border:1px solid rgba(204,170,68,.15);
+    border-radius:6px;
+    padding:8px 12px;
+    font-size:11px;
+    color:var(--yellow);
+    margin-bottom:12px;
+    display:none;
+  }
+  .similarity-banner.visible { display:block; }
+
+  .client-badge {
+    display:inline-block;
+    background:var(--accent);
+    color:var(--bg);
+    font-size:10px;
+    font-weight:600;
+    padding:2px 8px;
+    border-radius:10px;
+    margin-left:8px;
+    vertical-align:middle;
+  }
+
+  /* --- ENGAGEMENT --- */
+  .engagement-toggle {
+    font-size:12px;
+    color:var(--text-dim);
+    cursor:pointer;
+    padding:8px 0;
+    user-select:none;
+  }
+  .engagement-panel { max-height:0; overflow:hidden; transition:max-height .3s; }
+  .engagement-panel.open { max-height:400px; }
+  .score-grid { padding:12px 0; }
+  .score-item { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .score-label { font-size:12px; color:var(--text-dim); min-width:90px; }
+  .score-dots { display:flex; gap:4px; }
+  .score-dot { width:8px; height:8px; border-radius:50%; background:var(--border); }
+  .score-dot.filled { background:var(--accent); }
+  .score-note { font-size:11px; color:var(--text-muted); flex:1; }
+  .engagement-overall { font-size:12px; color:var(--text-dim); margin-top:8px; padding-top:8px; border-top:1px solid var(--border); }
+
+  /* --- ACTIONS --- */
+  .post-actions { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  .btn {
+    padding:7px 16px;
+    border-radius:6px;
+    font-size:12px;
+    cursor:pointer;
+    border:1px solid var(--border);
+    background:transparent;
+    color:var(--text-dim);
+    font-family:inherit;
+    transition: all .15s;
+  }
+  .btn:hover { border-color:var(--text-muted); color:var(--text); }
+  .btn-approve { border-color:rgba(68,170,153,.3); color:var(--green); }
+  .btn-approve:hover { background:rgba(68,170,153,.1); }
+  .btn-scrap { border-color:rgba(204,102,102,.3); color:var(--red); }
+  .btn-scrap:hover { background:rgba(204,102,102,.1); }
+  .btn-feedback { border-color:rgba(200,184,138,.3); color:var(--accent); }
+  .btn-copy-top {
+    padding:4px 12px;
+    border-radius:5px;
+    font-size:11px;
+    cursor:pointer;
+    border:1px solid var(--border);
+    background:var(--surface-2);
+    color:var(--text-muted);
+    font-family:inherit;
+  }
+
+  /* --- PANELS --- */
+  .feedback-panel, .replace-panel, .posted-panel { max-height:0; overflow:hidden; transition:max-height .4s; }
+  .feedback-panel.open { max-height:500px; }
+  .replace-panel.open { max-height:400px; }
+  .posted-panel.open { max-height:100px; }
+
+  .feedback-input, .replace-input {
+    width:100%;
+    min-height:60px;
+    padding:10px;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:6px;
+    color:var(--text);
+    font-family:inherit;
+    font-size:13px;
+    margin-top:10px;
+    resize:vertical;
+  }
+  .feedback-submit, .replace-submit, .posted-submit {
+    margin-top:8px;
+    padding:6px 16px;
+    border-radius:6px;
+    font-size:12px;
+    cursor:pointer;
+    border:1px solid var(--accent-dim);
+    background:transparent;
+    color:var(--accent);
+    font-family:inherit;
+  }
+  .replace-label, .replace-note { font-size:12px; color:var(--text-muted); margin-top:8px; }
+  .posted-label { font-size:12px; color:var(--text-dim); margin-right:8px; }
+  .posted-date-input {
+    padding:4px 8px;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:4px;
+    color:var(--text);
+    font-family:inherit;
+    font-size:12px;
+    margin-right:8px;
+  }
+
+  .feedback-history { margin-top:12px; }
+  .feedback-entry { padding:8px 0; border-top:1px solid var(--border); font-size:12px; }
+  .feedback-date { color:var(--text-muted); font-size:11px; }
+
+  /* --- IDEAS --- */
+  .ideas-panel {
+    padding:24px 32px;
+    max-width:900px;
+    margin:0 auto;
+  }
+  .ideas-header { margin-bottom:20px; }
+  .ideas-input-row { display:flex; gap:8px; margin-bottom:12px; }
+  .ideas-input-row input, .ideas-input-row textarea {
+    flex:1;
+    padding:10px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:6px;
+    color:var(--text);
+    font-family:inherit;
+    font-size:13px;
+  }
+  .ideas-input-row textarea { min-height:80px; resize:vertical; }
+  .idea-type-btns { display:flex; gap:6px; margin-bottom:12px; }
+  .idea-type-btn {
+    padding:5px 14px;
+    border-radius:20px;
+    font-size:11px;
+    cursor:pointer;
+    border:1px solid var(--border);
+    background:transparent;
+    color:var(--text-dim);
+    font-family:inherit;
+  }
+  .idea-type-btn.active { background:var(--accent); color:var(--bg); border-color:var(--accent); }
+  .idea-url-row { display:none; margin-bottom:12px; }
+  .idea-url-row.visible { display:block; }
+  .idea-url-row input {
+    width:100%;
+    padding:8px 10px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:6px;
+    color:var(--text);
+    font-family:inherit;
+    font-size:12px;
+  }
+
+  .idea-card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:16px;
+    margin-bottom:10px;
+  }
+  .idea-card.idea-status-used { opacity:.5; }
+  .idea-card-header { display:flex; justify-content:space-between; margin-bottom:8px; }
+  .idea-type-badge { font-size:10px; padding:2px 8px; border-radius:10px; text-transform:uppercase; letter-spacing:.5px; font-weight:500; }
+  .badge-idea { background:rgba(200,184,138,.15); color:var(--accent); }
+  .badge-tweet { background:rgba(102,136,187,.15); color:var(--blue); }
+  .badge-post { background:rgba(68,170,153,.15); color:var(--green); }
+  .idea-date { font-size:11px; color:var(--text-muted); }
+  .idea-card-content { font-size:13px; line-height:1.5; white-space:pre-wrap; margin-bottom:8px; }
+  .idea-card-url { font-size:11px; margin-bottom:8px; }
+  .idea-card-url a { color:var(--blue); text-decoration:none; }
+  .idea-card-actions { display:flex; gap:8px; }
+  .idea-action-btn {
+    padding:4px 12px;
+    border-radius:5px;
+    font-size:11px;
+    cursor:pointer;
+    border:1px solid var(--border);
+    background:transparent;
+    color:var(--text-muted);
+    font-family:inherit;
+  }
+  .idea-action-btn:hover { color:var(--text); border-color:var(--text-muted); }
+  .idea-action-btn.used { color:var(--green); border-color:rgba(68,170,153,.3); }
+  .ideas-empty { color:var(--text-muted); font-size:13px; padding:20px 0; }
+
+  /* --- CONTENT PLAN --- */
+  .plan-view { padding:24px 32px; max-width:900px; margin:0 auto; }
+  .plan-section-title { font-size:16px; font-weight:600; margin-bottom:16px; }
+  .plan-section-title span { font-weight:400; color:var(--text-dim); font-size:13px; }
+  .plan-section { margin-bottom:40px; }
+
+  .recent-topics-grid {
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));
+    gap:10px;
+  }
+  .recent-topic-card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:14px;
+  }
+  .recent-topic-week { font-size:11px; color:var(--text-muted); margin-bottom:6px; }
+  .recent-topic-angle { font-size:13px; line-height:1.4; margin-bottom:8px; }
+  .recent-topic-meta { display:flex; align-items:center; gap:8px; font-size:11px; color:var(--text-muted); }
+  .recent-topic-status { padding:2px 8px; border-radius:10px; font-size:10px; }
+
+  .planned-topics-list { }
+  .planned-topic-card {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:12px 16px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:8px;
+    margin-bottom:8px;
+  }
+  .planned-topic-card.priority-high { border-left:3px solid var(--accent); }
+  .planned-topic-name { font-size:14px; font-weight:500; }
+  .planned-topic-desc { font-size:12px; color:var(--text-dim); margin-top:2px; }
+  .planned-topic-actions { display:flex; gap:6px; }
+  .topic-action-btn {
+    padding:4px 10px;
+    border-radius:5px;
+    font-size:11px;
+    cursor:pointer;
+    border:1px solid var(--border);
+    background:transparent;
+    color:var(--text-muted);
+    font-family:inherit;
+  }
+  .add-topic-row { display:flex; gap:8px; margin-bottom:16px; }
+  .add-topic-row input {
+    flex:1;
+    padding:8px 12px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:6px;
+    color:var(--text);
+    font-family:inherit;
+    font-size:13px;
+  }
+  .plan-empty { color:var(--text-muted); font-size:13px; padding:16px 0; }
+
+  /* --- BACKLOG --- */
+  .backlog-view { padding:24px 32px; max-width:900px; margin:0 auto; }
+  .backlog-card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:16px;
+    margin-bottom:10px;
+  }
+  .backlog-card-header { margin-bottom:8px; }
+  .backlog-card-meta { font-size:11px; color:var(--text-muted); }
+  .backlog-card-reason { font-size:12px; color:var(--yellow); margin-top:4px; }
+  .backlog-card-angle { font-size:12px; color:var(--text-dim); font-style:italic; margin-bottom:6px; }
+  .backlog-card-content { font-size:13px; line-height:1.5; white-space:pre-wrap; margin-bottom:10px; }
+  .backlog-card-actions { display:flex; gap:8px; }
+
+  /* --- COMPOSE --- */
+  .compose-view { padding:24px 32px; max-width:900px; margin:0 auto; }
+  .compose-card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:24px;
+  }
+  .compose-field { margin-bottom:16px; }
+  .compose-field label {
+    display:block;
+    font-size:11px;
+    color:var(--text-dim);
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    margin-bottom:6px;
+  }
+  .compose-field input, .compose-field select {
+    width:100%;
+    padding:8px 12px;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:6px;
+    color:var(--text);
+    font-family:inherit;
+    font-size:13px;
+  }
+  .compose-field textarea {
+    width:100%;
+    min-height:200px;
+    padding:16px;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:8px;
+    color:var(--text);
+    font-family:inherit;
+    font-size:14px;
+    line-height:1.7;
+    resize:vertical;
+  }
+  .compose-field input:focus, .compose-field select:focus, .compose-field textarea:focus {
+    outline:none;
+    border-color:var(--accent);
+  }
+  .compose-row { display:flex; gap:12px; }
+  .compose-row .compose-field { flex:1; }
+  .compose-actions { display:flex; gap:8px; margin-top:8px; }
+  .compose-btn {
+    padding:10px 24px;
+    border-radius:6px;
+    font-size:13px;
+    font-weight:500;
+    cursor:pointer;
+    border:none;
+    font-family:inherit;
+  }
+  .compose-btn-primary { background:var(--accent); color:var(--bg); }
+  .compose-btn-primary:hover { opacity:.9; }
+  .compose-btn-secondary { background:transparent; border:1px solid var(--border); color:var(--text-dim); }
+  .compose-wc { font-size:12px; color:var(--text-muted); margin-top:6px; }
+
+  /* --- SETTINGS PANEL --- */
+  .settings-view { padding:24px 32px; max-width:700px; margin:0 auto; }
+  .settings-card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:24px;
+    margin-bottom:16px;
+  }
+  .settings-title { font-size:15px; font-weight:600; margin-bottom:16px; }
+  .settings-field { margin-bottom:14px; }
+  .settings-field label {
+    display:block;
+    font-size:11px;
+    color:var(--text-dim);
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    margin-bottom:6px;
+  }
+  .settings-field input, .settings-field textarea {
+    width:100%;
+    padding:8px 12px;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:6px;
+    color:var(--text);
+    font-family:inherit;
+    font-size:13px;
+  }
+  .settings-field textarea { min-height:100px; resize:vertical; }
+  .settings-actions { display:flex; gap:8px; }
+  .settings-btn {
+    padding:8px 20px;
+    border-radius:6px;
+    font-size:12px;
+    cursor:pointer;
+    border:1px solid var(--accent-dim);
+    background:transparent;
+    color:var(--accent);
+    font-family:inherit;
+  }
+  .settings-btn-danger {
+    border-color:rgba(204,102,102,.3);
+    color:var(--red);
+  }
+  .settings-btn-add {
+    background:var(--accent);
+    color:var(--bg);
+    border:none;
+    font-weight:500;
+  }
+
+  /* --- EMPTY STATE --- */
+  .empty-state {
+    text-align:center;
+    padding:60px 20px;
+    color:var(--text-muted);
+    font-size:14px;
+    line-height:1.8;
+  }
+
+  /* --- TOAST --- */
+  .toast {
+    position:fixed;
+    bottom:24px;
+    right:24px;
+    background:var(--surface-2);
+    color:var(--text);
+    padding:10px 20px;
+    border-radius:8px;
+    font-size:13px;
+    border:1px solid var(--border);
+    transform:translateY(80px);
+    opacity:0;
+    transition:all .3s;
+    z-index:999;
+  }
+  .toast.show { transform:translateY(0); opacity:1; }
+
+  /* --- LOADING --- */
+  .loading {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:60px;
+    color:var(--text-muted);
+    font-size:14px;
+  }
+
+  /* Hide sections */
+  #appMain { display:none; }
+</style>
+</head>
+<body>
+
+<!-- ========== AUTH SCREEN ========== -->
+<div id="authScreen" class="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">Content <span>Workbench</span></div>
+    <div class="auth-subtitle">Detechtiv content operations</div>
+    <div id="authForm">
+      <div class="auth-field">
+        <label>Email</label>
+        <input type="email" id="authEmail" autocomplete="email">
+      </div>
+      <div class="auth-field">
+        <label>Password</label>
+        <input type="password" id="authPassword" autocomplete="current-password">
+      </div>
+      <button class="auth-btn" onclick="handleLogin()">Sign in</button>
+      <div class="auth-error" id="authError"></div>
+      <div class="auth-toggle">
+        No account? <a onclick="handleSignup()">Create one</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MAIN APP ========== -->
+<div id="appMain">
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="logo">Content <span>Workbench</span></div>
+    <div class="client-switcher">
+      <span class="client-label">Client</span>
+      <select class="client-select" id="clientSelect" onchange="switchClient()"></select>
+      <span class="ceo-name" id="ceoName"></span>
+    </div>
+  </div>
+  <div class="header-tabs">
+    <button class="tab-btn active" onclick="switchView('calendar')">Calendar</button>
+    <button class="tab-btn" onclick="switchView('compose')">Compose</button>
+    <button class="tab-btn" onclick="switchView('plan')">Content Plan</button>
+    <button class="tab-btn" onclick="switchView('backlog')">Backlog</button>
+    <button class="tab-btn" onclick="switchView('settings')">Settings</button>
+  </div>
+  <div class="header-right">
+    <span class="user-badge" id="userBadge"></span>
+    <button class="btn-logout" onclick="handleLogout()">Sign out</button>
+  </div>
+</div>
+
+<!-- WEEK NAV -->
+<div class="week-nav" id="weekNav">
+  <button id="prevWeek" onclick="navWeek(-1)">&larr; Previous</button>
+  <div class="week-label" id="weekLabel">Loading...</div>
+  <button id="nextWeek" onclick="navWeek(1)">Next &rarr;</button>
+</div>
+
+<!-- SOURCING -->
+<div class="sourcing-bar" id="sourcingBar">
+  <div class="sourcing-toggle" onclick="toggleSourcing()">
+    <span id="sourcingToggleIcon">&#9656;</span> Sourcing: <span id="sourcingSummary"></span>
+  </div>
+  <div class="sourcing-detail" id="sourcingDetail"></div>
+</div>
+
+<!-- ========== CALENDAR VIEW ========== -->
+<div id="calendarView">
+  <div class="posts-container" id="postsContainer">
+    <div class="loading">Loading content...</div>
+  </div>
+</div>
+
+<!-- ========== COMPOSE VIEW ========== -->
+<div id="composeView" style="display:none">
+  <div class="compose-view">
+    <div class="plan-section-title">Compose <span>— write a new post for <span id="composeClientName"></span></span></div>
+    <div class="compose-card">
+      <div class="compose-row">
+        <div class="compose-field">
+          <label>Week</label>
+          <select id="composeWeek"></select>
+        </div>
+        <div class="compose-field">
+          <label>Day</label>
+          <select id="composeDay">
+            <option value="Monday">Monday</option>
+            <option value="Tuesday">Tuesday</option>
+            <option value="Wednesday">Wednesday</option>
+            <option value="Thursday">Thursday</option>
+            <option value="Friday">Friday</option>
+          </select>
+        </div>
+        <div class="compose-field">
+          <label>Date</label>
+          <input type="date" id="composeDate">
+        </div>
+      </div>
+      <div class="compose-field">
+        <label>Audience</label>
+        <input type="text" id="composeAudience" placeholder="e.g. Partner, Managing Partner">
+      </div>
+      <div class="compose-field">
+        <label>Angle</label>
+        <input type="text" id="composeAngle" placeholder="The key argument or insight for this post">
+      </div>
+      <div class="compose-field">
+        <label>Source / Inspiration</label>
+        <input type="text" id="composeSource" placeholder="What informed this post?">
+      </div>
+      <div class="compose-field">
+        <label>Post content</label>
+        <textarea id="composeContent" placeholder="Write the post..." oninput="updateComposeWc()"></textarea>
+        <div class="compose-wc" id="composeWc">0 words</div>
+      </div>
+      <div class="compose-actions">
+        <button class="compose-btn compose-btn-primary" onclick="submitCompose()">Add to week</button>
+        <button class="compose-btn compose-btn-secondary" onclick="clearCompose()">Clear</button>
+      </div>
+    </div>
+
+    <!-- IDEAS INPUT -->
+    <div style="margin-top:32px">
+      <div class="plan-section-title">Ideas <span>— capture raw ideas, tweets, links for <span id="ideasClientName"></span></span></div>
+      <div class="idea-type-btns">
+        <button class="idea-type-btn active" data-type="idea" onclick="setIdeaType('idea')">Idea</button>
+        <button class="idea-type-btn" data-type="tweet" onclick="setIdeaType('tweet')">Tweet / Link</button>
+        <button class="idea-type-btn" data-type="post" onclick="setIdeaType('post')">Full post</button>
+      </div>
+      <div class="ideas-input-row">
+        <textarea id="ideaInput" placeholder="Paste or type an idea..."></textarea>
+      </div>
+      <div class="idea-url-row" id="ideaUrlRow">
+        <input id="ideaUrlInput" placeholder="URL (optional)">
+      </div>
+      <button class="btn" style="margin-bottom:20px" onclick="submitIdea()">Add idea</button>
+      <div id="ideasList"><div class="ideas-empty">No ideas yet.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== CONTENT PLAN VIEW ========== -->
+<div id="contentPlanView" style="display:none">
+  <div class="plan-view">
+    <div class="plan-section">
+      <div class="plan-section-title">Planned topics <span>— topics to cover</span></div>
+      <div class="add-topic-row">
+        <input id="newTopicInput" placeholder="Add a topic to cover...">
+        <button class="btn" onclick="addTopic()">Add</button>
+      </div>
+      <div id="plannedTopicsList"><div class="plan-empty">No planned topics yet.</div></div>
+    </div>
+    <div class="plan-section">
+      <div class="plan-section-title">Recent coverage <span>— what was posted and when</span></div>
+      <div class="recent-topics-grid" id="recentTopicsGrid">
+        <div class="plan-empty" style="grid-column:1/-1">No posts yet.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== BACKLOG VIEW ========== -->
+<div id="backlogView" style="display:none">
+  <div class="backlog-view">
+    <div class="plan-section-title">Backlog <span>— unused posts for future use</span></div>
+    <div id="backlogList">
+      <div class="plan-empty">No posts in the backlog yet.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SETTINGS VIEW ========== -->
+<div id="settingsView" style="display:none">
+  <div class="settings-view">
+    <div class="plan-section-title">Client settings</div>
+    <div class="settings-card" id="clientSettingsCard"></div>
+    <div class="plan-section-title" style="margin-top:32px">Manage clients</div>
+    <div class="settings-card">
+      <div class="settings-title">Add new client</div>
+      <div class="settings-field">
+        <label>Company name</label>
+        <input id="newClientName" placeholder="e.g. Acme Corp">
+      </div>
+      <div class="settings-field">
+        <label>CEO / Author name</label>
+        <input id="newClientCeo" placeholder="e.g. Jane Smith">
+      </div>
+      <div class="settings-field">
+        <label>Description</label>
+        <input id="newClientDesc" placeholder="Short description of the company">
+      </div>
+      <div class="settings-actions">
+        <button class="settings-btn settings-btn-add" onclick="addClient()">Add client</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /appMain -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================
+// CONFIG — Replace with your Supabase credentials
+// ============================================
+const SUPABASE_URL = 'https://otekzrzeteoptopxkhfs.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im90ZWt6cnpldGVvcHRvcHhraGZzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMxNDE0ODksImV4cCI6MjA4ODcxNzQ4OX0.5dhSKxPSwhn5-tmeBTWl0OxDnbsxARwUV0sZvJmKXzo';
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ============================================
+// STATE
+// ============================================
+let state = {
+  user: null,
+  clients: [],
+  currentClient: null,
+  weeks: [],
+  currentWeek: null,
+  weekData: null,
+  posts: [],
+  ideas: [],
+  planTopics: [],
+  backlog: [],
+  allPosts: [],
+  currentView: 'calendar',
+  ideaType: 'idea'
+};
+
+// ============================================
+// AUTH
+// ============================================
+async function checkAuth() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) {
+    state.user = session.user;
+    showApp();
+  }
+}
+
+async function handleLogin() {
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  if (!email || !password) return showAuthError('Enter email and password');
+
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) return showAuthError(error.message);
+  state.user = data.user;
+  showApp();
+}
+
+async function handleSignup() {
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  if (!email || !password) return showAuthError('Enter email and password');
+  if (password.length < 6) return showAuthError('Password must be at least 6 characters');
+
+  const { data, error } = await sb.auth.signUp({ email, password });
+  if (error) return showAuthError(error.message);
+  showAuthError('Check your email to confirm, then sign in.');
+}
+
+async function handleLogout() {
+  await sb.auth.signOut();
+  state.user = null;
+  document.getElementById('appMain').style.display = 'none';
+  document.getElementById('authScreen').style.display = 'flex';
+}
+
+function showAuthError(msg) {
+  const el = document.getElementById('authError');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+async function showApp() {
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('appMain').style.display = 'block';
+  document.getElementById('userBadge').textContent = state.user.email;
+  await loadClients();
+}
+
+// ============================================
+// CLIENTS
+// ============================================
+async function loadClients() {
+  const { data } = await sb.from('clients').select('*').order('created_at');
+  state.clients = data || [];
+
+  const sel = document.getElementById('clientSelect');
+  sel.innerHTML = state.clients.map(c =>
+    `<option value="${c.id}">${c.name}</option>`
+  ).join('');
+
+  if (state.clients.length > 0) {
+    // Restore last selected or pick first
+    const lastId = localStorage.getItem('cw_last_client');
+    const found = state.clients.find(c => c.id === lastId);
+    state.currentClient = found || state.clients[0];
+    sel.value = state.currentClient.id;
+    await onClientChanged();
+  } else {
+    document.getElementById('postsContainer').innerHTML = '<div class="empty-state">No clients yet.<br>Go to Settings to add your first client.</div>';
+  }
+}
+
+async function switchClient() {
+  const id = document.getElementById('clientSelect').value;
+  state.currentClient = state.clients.find(c => c.id === id);
+  localStorage.setItem('cw_last_client', id);
+  await onClientChanged();
+}
+
+async function onClientChanged() {
+  const c = state.currentClient;
+  document.getElementById('ceoName').textContent = c.ceo_name;
+  document.getElementById('composeClientName').textContent = c.ceo_name;
+  document.getElementById('ideasClientName').textContent = c.ceo_name;
+
+  // Load all client data in parallel
+  const [weeksRes, ideasRes, topicsRes, backlogRes] = await Promise.all([
+    sb.from('weeks').select('*').eq('client_id', c.id).order('year').order('week_number'),
+    sb.from('ideas').select('*').eq('client_id', c.id).order('created_at', { ascending: false }),
+    sb.from('content_plan_topics').select('*').eq('client_id', c.id).order('created_at'),
+    sb.from('backlog').select('*').eq('client_id', c.id).order('created_at', { ascending: false })
+  ]);
+
+  state.weeks = weeksRes.data || [];
+  state.ideas = ideasRes.data || [];
+  state.planTopics = topicsRes.data || [];
+  state.backlog = backlogRes.data || [];
+
+  // Load all posts for similarity
+  await loadAllPosts();
+
+  // Load latest week
+  if (state.weeks.length > 0) {
+    const last = state.weeks[state.weeks.length - 1];
+    await loadWeek(last.id);
+  } else {
+    state.currentWeek = null;
+    state.weekData = null;
+    state.posts = [];
+    document.getElementById('postsContainer').innerHTML = '<div class="empty-state">No content weeks yet.<br>Content will appear here after the first generation run.</div>';
+    document.getElementById('weekLabel').textContent = 'No weeks available';
+  }
+
+  populateComposeWeeks();
+  renderIdeas();
+  renderPlan();
+  renderBacklog();
+  renderSettings();
+}
+
+// ============================================
+// WEEKS + POSTS
+// ============================================
+async function loadWeek(weekId) {
+  const week = state.weeks.find(w => w.id === weekId);
+  if (!week) return;
+  state.weekData = week;
+  state.currentWeek = weekId;
+
+  const { data: posts } = await sb.from('posts')
+    .select('*, feedback(*)')
+    .eq('week_id', weekId)
+    .order('post_index');
+  state.posts = posts || [];
+  render();
+}
+
+async function loadAllPosts() {
+  const weekIds = state.weeks.map(w => w.id);
+  if (weekIds.length === 0) { state.allPosts = []; return; }
+  const { data } = await sb.from('posts')
+    .select('id, week_id, date, day, angle, content, audience, status')
+    .in('week_id', weekIds);
+  // Enrich with week number
+  state.allPosts = (data || []).map(p => {
+    const w = state.weeks.find(wk => wk.id === p.week_id);
+    return { ...p, week: w?.week_number };
+  });
+}
+
+function navWeek(dir) {
+  const idx = state.weeks.findIndex(w => w.id === state.currentWeek);
+  const next = idx + dir;
+  if (next >= 0 && next < state.weeks.length) {
+    loadWeek(state.weeks[next].id);
+  }
+}
+
+// ============================================
+// RENDER CALENDAR
+// ============================================
+function render() {
+  if (!state.weekData) return;
+  const w = state.weekData;
+  const idx = state.weeks.findIndex(wk => wk.id === state.currentWeek);
+  document.getElementById('prevWeek').disabled = idx <= 0;
+  document.getElementById('nextWeek').disabled = idx >= state.weeks.length - 1;
+  document.getElementById('weekLabel').textContent = `Week ${w.week_number} — ${w.date_range || ''}`;
+
+  document.getElementById('sourcingSummary').textContent = w.sourcing_summary || '';
+  const sources = w.sourcing_sources || [];
+  document.getElementById('sourcingDetail').innerHTML = sources.map((s,i) => `${i+1}. ${s}`).join('<br>');
+  document.getElementById('sourcingBar').style.display = w.sourcing_summary ? 'block' : 'none';
+
+  const container = document.getElementById('postsContainer');
+  if (state.posts.length === 0) {
+    container.innerHTML = '<div class="empty-state">No posts in this week.</div>';
+    return;
+  }
+  container.innerHTML = state.posts.map(post => renderPost(post)).join('');
+}
+
+function renderPost(post) {
+  const ceoName = state.currentClient?.ceo_name || 'Client';
+  const statusClass = `status-${post.status}`;
+  const cardClass = ['post-card',
+    post.flag_for_review ? 'flagged' : '',
+    post.status === 'scrapped' ? 'scrapped' : '',
+    post.status === 'approved' ? 'approved' : '',
+    post.status === 'posted' ? 'posted' : '',
+    post.replaced_by_client ? 'client-replaced' : ''
+  ].filter(Boolean).join(' ');
+
+  const wordClass = post.word_count > 220 ? 'word-count over' : 'word-count';
+  const eng = post.engagement || {};
+  const similarity = findSimilarPost(post);
+  const clientBadge = post.replaced_by_client ? `<span class="client-badge">${ceoName}'s version</span>` : '';
+  const postedInfo = post.status === 'posted' && post.posted_date ? ` &middot; Posted ${post.posted_date}` : '';
+  const feedbackList = post.feedback || [];
+
+  return `
+    <div class="${cardClass}" id="post-${post.id}">
+      <div class="post-header">
+        <div class="post-header-left">
+          <button class="btn-copy-top" onclick="copyPost('${post.id}')" title="Copy post text">Copy</button>
+          <div class="post-meta">
+            <div class="post-day">${post.day || ''}, ${post.date || ''}${clientBadge}</div>
+            <div class="post-audience">${post.audience || ''}${postedInfo}</div>
+          </div>
+        </div>
+        <span class="post-status ${statusClass}">${post.status}</span>
+      </div>
+
+      <div class="post-angle">${post.angle || ''}</div>
+
+      ${similarity ? `<div class="similarity-banner visible">Similar to Week ${similarity.week} (${similarity.date}): "${similarity.preview}..." &middot; ${similarity.score}% overlap</div>` : ''}
+
+      <div class="post-content-wrapper">
+        <div class="post-content" contenteditable="true"
+             data-post-id="${post.id}"
+             onblur="saveContent('${post.id}', this)">${escapeHtml(post.content || '')}</div>
+        <span class="${wordClass}" id="wc-${post.id}">${post.word_count || 0} words</span>
+      </div>
+
+      <div class="post-source">${post.source || ''}</div>
+
+      <div class="flag-banner ${post.flag_for_review ? 'visible' : ''}" id="flag-${post.id}">
+        Flagged: ${escapeHtml(post.flag_note || '')}
+      </div>
+
+      ${eng.overall ? `
+      <div class="engagement-toggle" onclick="toggleEngagement('${post.id}')">
+        Engagement: <strong>${eng.overall}</strong> — ${eng.summary || ''} &#9656;
+      </div>
+      <div class="engagement-panel" id="eng-${post.id}">
+        <div class="score-grid">
+          ${eng.hookStrength ? renderScoreItem('Hook', eng.hookStrength) : ''}
+          ${eng.specificity ? renderScoreItem('Specificity', eng.specificity) : ''}
+          ${eng.shareability ? renderScoreItem('Shareability', eng.shareability) : ''}
+          ${eng.commentInviting ? renderScoreItem('Comments', eng.commentInviting) : ''}
+          ${eng.audienceFit ? renderScoreItem('Audience fit', eng.audienceFit) : ''}
+          <div class="engagement-overall">
+            <strong>${eng.overall}</strong> — ${eng.summary || ''}
+          </div>
+        </div>
+      </div>
+      ` : ''}
+
+      <div class="post-actions">
+        <button class="btn btn-approve" onclick="setStatus('${post.id}', 'approved')">Approve</button>
+        <button class="btn" style="border-color:rgba(200,184,138,.3);color:var(--accent)" onclick="toggleReplace('${post.id}')">Replace</button>
+        <button class="btn" style="border-color:rgba(102,136,187,.3);color:var(--blue)" onclick="togglePosted('${post.id}')">Posted</button>
+        <button class="btn btn-scrap" onclick="promptScrap('${post.id}')">Scrap</button>
+        <button class="btn btn-feedback" onclick="toggleFeedback('${post.id}')">Feedback</button>
+      </div>
+
+      <div class="replace-panel" id="rp-${post.id}">
+        <div class="replace-label">Paste ${ceoName}'s version — this will replace the draft and move it to the backlog</div>
+        <textarea class="replace-input" id="rp-input-${post.id}" placeholder="Paste ${ceoName}'s text here..."></textarea>
+        <button class="replace-submit" onclick="submitReplace('${post.id}')">Use ${ceoName}'s version</button>
+        <div class="replace-note">The original draft will be saved in the Backlog tab for future use.</div>
+      </div>
+
+      <div class="posted-panel" id="posted-${post.id}">
+        <span class="posted-label">Posted on LinkedIn:</span>
+        <input type="date" class="posted-date-input" id="posted-date-${post.id}" value="${new Date().toISOString().slice(0,10)}">
+        <button class="posted-submit" onclick="markPosted('${post.id}')">Confirm</button>
+      </div>
+
+      <div class="feedback-panel" id="fb-${post.id}">
+        <textarea class="feedback-input" id="fb-input-${post.id}"
+                  placeholder="What didn't work? What should we learn from this?"></textarea>
+        <button class="feedback-submit" onclick="submitFeedback('${post.id}')">Save feedback</button>
+        ${feedbackList.length ? '<div class="feedback-history">' + feedbackList.map(f => `
+          <div class="feedback-entry">
+            <div class="feedback-date">${f.date || ''}</div>
+            <div>${escapeHtml(f.text || '')}</div>
+          </div>
+        `).join('') + '</div>' : ''}
+      </div>
+    </div>
+  `;
+}
+
+function renderScoreItem(label, data) {
+  if (!data) return '';
+  const dots = Array.from({length:5}, (_,i) =>
+    `<div class="score-dot ${i < (data.score||0) ? 'filled' : ''}"></div>`
+  ).join('');
+  return `
+    <div class="score-item">
+      <span class="score-label">${label}</span>
+      <div class="score-dots">${dots}</div>
+      <span class="score-note">${data.note || ''}</span>
+    </div>
+  `;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str || '';
+  return div.innerHTML;
+}
+
+// ============================================
+// POST ACTIONS
+// ============================================
+async function copyPost(id) {
+  const post = state.posts.find(p => p.id === id);
+  await navigator.clipboard.writeText(post.content);
+  toast('Copied to clipboard');
+}
+
+async function saveContent(id, el) {
+  const content = el.innerText;
+  const wc = content.split(/\s+/).filter(Boolean).length;
+  document.getElementById(`wc-${id}`).textContent = `${wc} words`;
+  document.getElementById(`wc-${id}`).className = wc > 220 ? 'word-count over' : 'word-count';
+
+  const post = state.posts.find(p => p.id === id);
+  post.content = content;
+  post.word_count = wc;
+
+  await sb.from('posts').update({ content, word_count: wc }).eq('id', id);
+  toast('Saved');
+}
+
+async function setStatus(id, status) {
+  await sb.from('posts').update({ status }).eq('id', id);
+  const post = state.posts.find(p => p.id === id);
+  post.status = status;
+  render();
+  toast(status === 'approved' ? 'Approved' : 'Status updated');
+}
+
+function promptScrap(id) {
+  toggleFeedback(id);
+  const input = document.getElementById(`fb-input-${id}`);
+  input.placeholder = "What didn't work? What should we learn?";
+  input.focus();
+  input.dataset.scrap = 'true';
+}
+
+async function submitFeedback(id) {
+  const input = document.getElementById(`fb-input-${id}`);
+  const text = input.value.trim();
+  if (!text) return;
+
+  const isScrap = input.dataset.scrap === 'true';
+  const fb = { text, date: new Date().toISOString().slice(0,10), author: state.user.email };
+
+  if (isScrap) {
+    const post = state.posts.find(p => p.id === id);
+
+    // Save to backlog
+    await sb.from('backlog').insert({
+      client_id: state.currentClient.id,
+      week_number: state.weekData.week_number,
+      day: post.day,
+      date: post.date,
+      audience: post.audience,
+      angle: post.angle,
+      content: post.content,
+      word_count: post.word_count,
+      source: post.source,
+      engagement: post.engagement,
+      reason: 'Scrapped: ' + text,
+      added_to_backlog: new Date().toISOString().slice(0,10)
+    });
+
+    // Update post + add feedback
+    await sb.from('posts').update({ status: 'scrapped' }).eq('id', id);
+    await sb.from('feedback').insert({ post_id: id, ...fb });
+    post.status = 'scrapped';
+    post.feedback = [...(post.feedback || []), fb];
+
+    // Refresh backlog
+    const { data: bl } = await sb.from('backlog').select('*').eq('client_id', state.currentClient.id).order('created_at', { ascending: false });
+    state.backlog = bl || [];
+    renderBacklog();
+  } else {
+    await sb.from('feedback').insert({ post_id: id, ...fb });
+    const post = state.posts.find(p => p.id === id);
+    post.feedback = [...(post.feedback || []), fb];
+  }
+
+  input.value = '';
+  input.dataset.scrap = '';
+  render();
+  toast('Feedback saved');
+}
+
+function toggleEngagement(id) {
+  document.getElementById(`eng-${id}`)?.classList.toggle('open');
+}
+function toggleFeedback(id) {
+  document.getElementById(`fb-${id}`)?.classList.toggle('open');
+}
+function toggleSourcing() {
+  const el = document.getElementById('sourcingDetail');
+  const icon = document.getElementById('sourcingToggleIcon');
+  el.classList.toggle('open');
+  icon.textContent = el.classList.contains('open') ? '\u25BE' : '\u25B8';
+}
+function toggleReplace(id) {
+  document.getElementById(`rp-${id}`)?.classList.toggle('open');
+}
+function togglePosted(id) {
+  document.getElementById(`posted-${id}`)?.classList.toggle('open');
+}
+
+async function submitReplace(id) {
+  const input = document.getElementById(`rp-input-${id}`);
+  const content = input.value.trim();
+  if (!content) return;
+
+  const post = state.posts.find(p => p.id === id);
+
+  // Save original to backlog
+  await sb.from('backlog').insert({
+    client_id: state.currentClient.id,
+    week_number: state.weekData.week_number,
+    day: post.day,
+    date: post.date,
+    audience: post.audience,
+    angle: post.angle,
+    content: post.content,
+    word_count: post.word_count,
+    source: post.source,
+    engagement: post.engagement,
+    reason: `Replaced by ${state.currentClient.ceo_name}'s version`,
+    added_to_backlog: new Date().toISOString().slice(0,10)
+  });
+
+  // Update post
+  const wc = content.split(/\s+/).filter(Boolean).length;
+  await sb.from('posts').update({
+    content,
+    word_count: wc,
+    replaced_by_client: true,
+    original_content: post.content
+  }).eq('id', id);
+
+  post.original_content = post.content;
+  post.content = content;
+  post.word_count = wc;
+  post.replaced_by_client = true;
+  input.value = '';
+
+  // Refresh backlog
+  const { data: bl } = await sb.from('backlog').select('*').eq('client_id', state.currentClient.id).order('created_at', { ascending: false });
+  state.backlog = bl || [];
+
+  render();
+  renderBacklog();
+  toast(`Replaced with ${state.currentClient.ceo_name}'s version — original saved to Backlog`);
+}
+
+async function markPosted(id) {
+  const dateInput = document.getElementById(`posted-date-${id}`);
+  const postedDate = dateInput.value;
+
+  await sb.from('posts').update({ status: 'posted', posted_date: postedDate }).eq('id', id);
+  const post = state.posts.find(p => p.id === id);
+  post.status = 'posted';
+  post.posted_date = postedDate;
+  render();
+  toast('Marked as posted on LinkedIn');
+}
+
+// ============================================
+// SIMILARITY
+// ============================================
+function getKeywords(text) {
+  const stopWords = new Set(['the','a','an','is','are','was','were','be','been','being','have','has','had','do','does','did','will','would','could','should','may','might','shall','can','need','dare','ought','used','to','of','in','for','on','with','at','by','from','as','into','through','during','before','after','above','below','between','out','off','over','under','again','further','then','once','here','there','when','where','why','how','all','both','each','few','more','most','other','some','such','no','nor','not','only','own','same','so','than','too','very','just','because','but','and','or','if','that','this','it','its','i','we','they','them','their','what','which','who','whom','these','those','am','about','up','down','dont','think','also','know','like','thats','one','two','get']);
+  return (text||'').toLowerCase()
+    .replace(/[^a-z0-9\s]/g, '')
+    .split(/\s+/)
+    .filter(w => w.length > 2 && !stopWords.has(w));
+}
+
+function findSimilarPost(post) {
+  const currentKeywords = getKeywords(post.content);
+  if (currentKeywords.length < 5) return null;
+  const currentSet = new Set(currentKeywords);
+  let bestMatch = null;
+  let bestScore = 0;
+
+  for (const other of state.allPosts) {
+    if (other.id === post.id) continue;
+    const otherKeywords = getKeywords(other.content);
+    if (otherKeywords.length < 5) continue;
+    const otherSet = new Set(otherKeywords);
+    const overlap = [...currentSet].filter(w => otherSet.has(w));
+    const score = Math.round((overlap.length * 2 / (currentSet.size + otherSet.size)) * 100);
+    if (score > bestScore) { bestScore = score; bestMatch = other; }
+  }
+
+  if (bestScore > 35 && bestMatch) {
+    return { week: bestMatch.week, date: bestMatch.date, preview: (bestMatch.content||'').slice(0,60).trim(), score: bestScore };
+  }
+  return null;
+}
+
+// ============================================
+// VIEW SWITCHING
+// ============================================
+function switchView(view) {
+  state.currentView = view;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.querySelector(`.tab-btn[onclick="switchView('${view}')"]`);
+  if (btn) btn.classList.add('active');
+
+  document.getElementById('calendarView').style.display = view === 'calendar' ? 'block' : 'none';
+  document.getElementById('composeView').style.display = view === 'compose' ? 'block' : 'none';
+  document.getElementById('contentPlanView').style.display = view === 'plan' ? 'block' : 'none';
+  document.getElementById('backlogView').style.display = view === 'backlog' ? 'block' : 'none';
+  document.getElementById('settingsView').style.display = view === 'settings' ? 'block' : 'none';
+  document.getElementById('weekNav').style.display = view === 'calendar' ? 'flex' : 'none';
+  document.getElementById('sourcingBar').style.display = (view === 'calendar' && state.weekData?.sourcing_summary) ? 'block' : 'none';
+}
+
+// ============================================
+// COMPOSE
+// ============================================
+function populateComposeWeeks() {
+  const sel = document.getElementById('composeWeek');
+  if (state.weeks.length === 0) {
+    sel.innerHTML = '<option value="new">+ New week</option>';
+    return;
+  }
+  sel.innerHTML = state.weeks.map(w =>
+    `<option value="${w.id}">Week ${w.week_number} — ${w.date_range || w.year}</option>`
+  ).join('') + '<option value="new">+ New week</option>';
+  // Select latest
+  sel.value = state.weeks[state.weeks.length - 1].id;
+}
+
+function updateComposeWc() {
+  const text = document.getElementById('composeContent').value;
+  const wc = text.split(/\s+/).filter(Boolean).length;
+  document.getElementById('composeWc').textContent = `${wc} words`;
+}
+
+async function submitCompose() {
+  const content = document.getElementById('composeContent').value.trim();
+  if (!content) return toast('Write some content first');
+
+  let weekId = document.getElementById('composeWeek').value;
+
+  // Create new week if needed
+  if (weekId === 'new') {
+    const now = new Date();
+    const weekNum = getWeekNumber(now);
+    const year = now.getFullYear();
+    const { data: newWeek, error } = await sb.from('weeks').insert({
+      client_id: state.currentClient.id,
+      week_number: weekNum,
+      year: year,
+      date_range: `Week ${weekNum}, ${year}`,
+      produced: now.toISOString().slice(0,10)
+    }).select().single();
+    if (error) return toast('Error creating week: ' + error.message);
+    state.weeks.push(newWeek);
+    weekId = newWeek.id;
+    populateComposeWeeks();
+  }
+
+  // Get post count for index
+  const { count } = await sb.from('posts').select('*', { count: 'exact', head: true }).eq('week_id', weekId);
+
+  const wc = content.split(/\s+/).filter(Boolean).length;
+  const { data: newPost, error } = await sb.from('posts').insert({
+    week_id: weekId,
+    post_index: (count || 0),
+    day: document.getElementById('composeDay').value,
+    date: document.getElementById('composeDate').value,
+    audience: document.getElementById('composeAudience').value.trim(),
+    angle: document.getElementById('composeAngle').value.trim(),
+    source: document.getElementById('composeSource').value.trim(),
+    content: content,
+    word_count: wc,
+    status: 'draft',
+    engagement: {}
+  }).select().single();
+
+  if (error) return toast('Error: ' + error.message);
+
+  clearCompose();
+  toast('Post added to week');
+
+  // If we're viewing that week, refresh
+  if (state.currentWeek === weekId) {
+    await loadWeek(weekId);
+  }
+  await loadAllPosts();
+}
+
+function clearCompose() {
+  document.getElementById('composeContent').value = '';
+  document.getElementById('composeAudience').value = '';
+  document.getElementById('composeAngle').value = '';
+  document.getElementById('composeSource').value = '';
+  document.getElementById('composeWc').textContent = '0 words';
+}
+
+function getWeekNumber(d) {
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  return Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+}
+
+// ============================================
+// IDEAS
+// ============================================
+function setIdeaType(type) {
+  state.ideaType = type;
+  document.querySelectorAll('.idea-type-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.type === type);
+  });
+  document.getElementById('ideaUrlRow').classList.toggle('visible', type === 'tweet');
+  const input = document.getElementById('ideaInput');
+  if (type === 'tweet') input.placeholder = "Paste tweet text or article content...";
+  else if (type === 'post') input.placeholder = `Paste ${state.currentClient?.ceo_name || 'client'}'s full post draft...`;
+  else input.placeholder = "Paste or type an idea...";
+}
+
+async function submitIdea() {
+  const content = document.getElementById('ideaInput').value.trim();
+  if (!content) return;
+  const url = document.getElementById('ideaUrlInput').value.trim();
+
+  const { data: idea, error } = await sb.from('ideas').insert({
+    client_id: state.currentClient.id,
+    type: state.ideaType,
+    content,
+    url: state.ideaType === 'tweet' ? url : '',
+    date: new Date().toISOString().slice(0,10),
+    status: 'new'
+  }).select().single();
+
+  if (error) return toast('Error: ' + error.message);
+  state.ideas.unshift(idea);
+  document.getElementById('ideaInput').value = '';
+  document.getElementById('ideaUrlInput').value = '';
+  renderIdeas();
+  toast('Idea added');
+}
+
+function renderIdeas() {
+  const list = document.getElementById('ideasList');
+  if (!state.ideas.length) {
+    list.innerHTML = `<div class="ideas-empty">No ideas yet. Paste ${state.currentClient?.ceo_name || 'client'}'s tweets, ideas, or full posts here.</div>`;
+    return;
+  }
+  list.innerHTML = state.ideas.map(idea => {
+    const badgeClass = `badge-${idea.type}`;
+    const typeLabel = idea.type === 'tweet' ? 'Tweet / Link' : idea.type === 'post' ? 'Full post' : 'Idea';
+    const usedClass = idea.status === 'used' ? 'idea-status-used' : '';
+    return `
+      <div class="idea-card ${usedClass}">
+        <div class="idea-card-header">
+          <span class="idea-type-badge ${badgeClass}">${typeLabel}</span>
+          <span class="idea-date">${idea.date || ''}</span>
+        </div>
+        <div class="idea-card-content">${escapeHtml(idea.content)}</div>
+        ${idea.url ? `<div class="idea-card-url"><a href="${escapeHtml(idea.url)}" target="_blank">${escapeHtml(idea.url)}</a></div>` : ''}
+        <div class="idea-card-actions">
+          <button class="idea-action-btn ${idea.status === 'used' ? 'used' : ''}" onclick="markIdeaUsed('${idea.id}')">${idea.status === 'used' ? 'Used' : 'Mark used'}</button>
+          <button class="idea-action-btn" onclick="copyIdeaText('${idea.id}')">Copy</button>
+          <button class="idea-action-btn" onclick="deleteIdea('${idea.id}')">Remove</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function markIdeaUsed(id) {
+  const idea = state.ideas.find(i => i.id === id);
+  const newStatus = idea.status === 'used' ? 'new' : 'used';
+  await sb.from('ideas').update({ status: newStatus }).eq('id', id);
+  idea.status = newStatus;
+  renderIdeas();
+}
+
+async function copyIdeaText(id) {
+  const idea = state.ideas.find(i => i.id === id);
+  await navigator.clipboard.writeText(idea.content);
+  toast('Copied');
+}
+
+async function deleteIdea(id) {
+  await sb.from('ideas').delete().eq('id', id);
+  state.ideas = state.ideas.filter(i => i.id !== id);
+  renderIdeas();
+  toast('Removed');
+}
+
+// ============================================
+// CONTENT PLAN
+// ============================================
+function renderPlan() {
+  renderRecentTopics();
+  renderPlannedTopics();
+}
+
+function renderRecentTopics() {
+  const grid = document.getElementById('recentTopicsGrid');
+  if (!state.allPosts.length) {
+    grid.innerHTML = '<div class="plan-empty" style="grid-column:1/-1">No posts yet.</div>';
+    return;
+  }
+  const sorted = [...state.allPosts].reverse();
+  grid.innerHTML = sorted.map(t => {
+    const statusColor = t.status === 'approved' ? 'var(--green)' : t.status === 'scrapped' ? 'var(--red)' : t.status === 'posted' ? 'var(--blue)' : 'var(--text-muted)';
+    return `
+      <div class="recent-topic-card">
+        <div class="recent-topic-week">Week ${t.week || '?'} &middot; ${t.date || ''}</div>
+        <div class="recent-topic-angle">${escapeHtml(t.angle)}</div>
+        <div class="recent-topic-meta">
+          <span class="recent-topic-status" style="background:${statusColor}20; color:${statusColor}">${t.status}</span>
+          <span>${t.audience || ''}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderPlannedTopics() {
+  const list = document.getElementById('plannedTopicsList');
+  if (!state.planTopics.length) {
+    list.innerHTML = '<div class="plan-empty">No planned topics yet. Add topics to cover.</div>';
+    return;
+  }
+  list.innerHTML = state.planTopics.map(t => `
+    <div class="planned-topic-card ${t.priority === 'high' ? 'priority-high' : ''}">
+      <div class="planned-topic-info">
+        <div class="planned-topic-name">${escapeHtml(t.name)}</div>
+        ${t.description ? `<div class="planned-topic-desc">${escapeHtml(t.description)}</div>` : ''}
+        ${t.last_used ? `<div class="planned-topic-desc">Last covered: ${t.last_used}</div>` : ''}
+      </div>
+      <div class="planned-topic-actions">
+        <button class="topic-action-btn" onclick="toggleTopicPriority('${t.id}')">${t.priority === 'high' ? 'Priority' : 'Prioritise'}</button>
+        <button class="topic-action-btn" onclick="deleteTopic('${t.id}')">Remove</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function addTopic() {
+  const input = document.getElementById('newTopicInput');
+  const name = input.value.trim();
+  if (!name) return;
+
+  const { data: topic, error } = await sb.from('content_plan_topics').insert({
+    client_id: state.currentClient.id,
+    name
+  }).select().single();
+  if (error) return toast('Error: ' + error.message);
+
+  state.planTopics.push(topic);
+  input.value = '';
+  renderPlannedTopics();
+  toast('Topic added');
+}
+
+async function toggleTopicPriority(id) {
+  const topic = state.planTopics.find(t => t.id === id);
+  const newP = topic.priority === 'high' ? 'normal' : 'high';
+  await sb.from('content_plan_topics').update({ priority: newP }).eq('id', id);
+  topic.priority = newP;
+  renderPlannedTopics();
+}
+
+async function deleteTopic(id) {
+  await sb.from('content_plan_topics').delete().eq('id', id);
+  state.planTopics = state.planTopics.filter(t => t.id !== id);
+  renderPlannedTopics();
+  toast('Removed');
+}
+
+// ============================================
+// BACKLOG
+// ============================================
+function renderBacklog() {
+  const list = document.getElementById('backlogList');
+  if (!state.backlog.length) {
+    list.innerHTML = '<div class="plan-empty">No posts in the backlog yet. Replaced or scrapped posts will appear here.</div>';
+    return;
+  }
+  list.innerHTML = state.backlog.map(b => `
+    <div class="backlog-card">
+      <div class="backlog-card-header">
+        <div class="backlog-card-meta">Week ${b.week_number || '?'} &middot; ${b.day || ''} ${b.date || ''} &middot; ${b.audience || ''}</div>
+        <div class="backlog-card-reason">${escapeHtml(b.reason || '')}</div>
+      </div>
+      ${b.angle ? `<div class="backlog-card-angle">${escapeHtml(b.angle)}</div>` : ''}
+      <div class="backlog-card-content">${escapeHtml(b.content || '')}</div>
+      <div class="backlog-card-actions">
+        <button class="idea-action-btn" onclick="copyBacklogText('${b.id}')">Copy text</button>
+        <button class="idea-action-btn" onclick="deleteBacklog('${b.id}')">Remove</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function copyBacklogText(id) {
+  const item = state.backlog.find(b => b.id === id);
+  await navigator.clipboard.writeText(item.content);
+  toast('Copied');
+}
+
+async function deleteBacklog(id) {
+  await sb.from('backlog').delete().eq('id', id);
+  state.backlog = state.backlog.filter(b => b.id !== id);
+  renderBacklog();
+  toast('Removed from backlog');
+}
+
+// ============================================
+// SETTINGS
+// ============================================
+function renderSettings() {
+  const c = state.currentClient;
+  if (!c) return;
+  document.getElementById('clientSettingsCard').innerHTML = `
+    <div class="settings-title">${escapeHtml(c.name)}</div>
+    <div class="settings-field">
+      <label>Company name</label>
+      <input id="settingsName" value="${escapeHtml(c.name)}">
+    </div>
+    <div class="settings-field">
+      <label>CEO / Author name</label>
+      <input id="settingsCeo" value="${escapeHtml(c.ceo_name)}">
+    </div>
+    <div class="settings-field">
+      <label>Description</label>
+      <input id="settingsDesc" value="${escapeHtml(c.description || '')}">
+    </div>
+    <div class="settings-field">
+      <label>Voice guide (markdown)</label>
+      <textarea id="settingsVoice">${escapeHtml(c.voice_guide || '')}</textarea>
+    </div>
+    <div class="settings-actions">
+      <button class="settings-btn" onclick="saveClientSettings()">Save changes</button>
+    </div>
+  `;
+}
+
+async function saveClientSettings() {
+  const updates = {
+    name: document.getElementById('settingsName').value.trim(),
+    ceo_name: document.getElementById('settingsCeo').value.trim(),
+    description: document.getElementById('settingsDesc').value.trim(),
+    voice_guide: document.getElementById('settingsVoice').value
+  };
+  await sb.from('clients').update(updates).eq('id', state.currentClient.id);
+  Object.assign(state.currentClient, updates);
+
+  // Update dropdown
+  const sel = document.getElementById('clientSelect');
+  const opt = sel.querySelector(`option[value="${state.currentClient.id}"]`);
+  if (opt) opt.textContent = updates.name;
+  document.getElementById('ceoName').textContent = updates.ceo_name;
+
+  toast('Client settings saved');
+}
+
+async function addClient() {
+  const name = document.getElementById('newClientName').value.trim();
+  const ceo = document.getElementById('newClientCeo').value.trim();
+  const desc = document.getElementById('newClientDesc').value.trim();
+  if (!name || !ceo) return toast('Name and CEO are required');
+
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+  const { data: client, error } = await sb.from('clients').insert({
+    name, slug, ceo_name: ceo, description: desc
+  }).select().single();
+
+  if (error) return toast('Error: ' + error.message);
+  state.clients.push(client);
+
+  const sel = document.getElementById('clientSelect');
+  sel.innerHTML += `<option value="${client.id}">${client.name}</option>`;
+
+  document.getElementById('newClientName').value = '';
+  document.getElementById('newClientCeo').value = '';
+  document.getElementById('newClientDesc').value = '';
+
+  toast(`${name} added — switch to it in the header`);
+}
+
+// ============================================
+// UTILS
+// ============================================
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// Live word count on post editing
+document.addEventListener('input', e => {
+  if (e.target.classList.contains('post-content')) {
+    const id = e.target.dataset.postId;
+    const wc = e.target.innerText.split(/\s+/).filter(Boolean).length;
+    const wcEl = document.getElementById(`wc-${id}`);
+    if (wcEl) {
+      wcEl.textContent = `${wc} words`;
+      wcEl.className = wc > 220 ? 'word-count over' : 'word-count';
+    }
+  }
+});
+
+// Enter to add topic
+document.addEventListener('keydown', e => {
+  if (e.target.id === 'newTopicInput' && e.key === 'Enter') {
+    e.preventDefault();
+    addTopic();
+  }
+  // Enter to login
+  if ((e.target.id === 'authEmail' || e.target.id === 'authPassword') && e.key === 'Enter') {
+    e.preventDefault();
+    handleLogin();
+  }
+});
+
+// ============================================
+// INIT
+// ============================================
+switchView('calendar');
+checkAuth();
+</script>
+</body>
+</html>
