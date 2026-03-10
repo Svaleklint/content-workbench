@@ -183,6 +183,18 @@
     font-size: 12px;
     color: var(--text-dim);
   }
+  .btn-refresh {
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 16px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    transition: transform 0.4s ease;
+  }
+  .btn-refresh:hover { color: var(--accent); border-color: var(--accent-dim); }
+  .btn-refresh.spinning { transform: rotate(360deg); }
   .btn-logout {
     padding: 6px 12px;
     border-radius: 6px;
@@ -760,6 +772,7 @@
   </div>
   <div class="header-right">
     <span class="user-badge" id="userBadge"></span>
+    <button class="btn-refresh" onclick="handleRefresh()" title="Refresh data">↻</button>
     <button class="btn-logout" onclick="handleLogout()">Sign out</button>
   </div>
 </div>
@@ -974,6 +987,18 @@ async function handleSignup() {
   const { data, error } = await sb.auth.signUp({ email, password });
   if (error) return showAuthError(error.message);
   showAuthError('Check your email to confirm, then sign in.');
+}
+
+async function handleRefresh() {
+  const btn = document.querySelector('.btn-refresh');
+  btn.classList.add('spinning');
+  try {
+    await onClientChanged();
+    toast('Data refreshed');
+  } catch (e) {
+    toast('Refresh failed — try again');
+  }
+  setTimeout(() => btn.classList.remove('spinning'), 400);
 }
 
 async function handleLogout() {
